@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>문학 퀴즈 - 줄거리 힌트 포함</title>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --accent: #3498db;
+            --success: #27ae60;
+            --error: #e74c3c;
+            --hint: #f39c12;
+        }
+
+        body {
+            font-family: 'Pretendard', 'Malgun Gothic', sans-serif;
+            background-color: #f0f2f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        .container {
+            max-width: 550px;
+            width: 90%;
+            background: white;
+            padding: 40px;
+            border-radius: 24px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        h1 { color: var(--primary); font-size: 1.8rem; margin-bottom: 10px; }
+        .score-board { font-size: 1rem; color: #888; margin-bottom: 25px; }
+
+        .quiz-box {
+            background: #f9fbff;
+            padding: 35px 20px;
+            border-radius: 18px;
+            border: 1px solid #e0e6ed;
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        .work-title {
+            font-size: 2.2rem;
+            font-weight: 800;
+            color: var(--accent);
+            margin-bottom: 15px;
+            display: block;
+        }
+
+        /* 힌트 스타일 */
+        #hint-area {
+            background: #fff9eb;
+            color: #d35400;
+            padding: 12px;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            margin-bottom: 20px;
+            border-left: 4px solid var(--hint);
+            display: none; /* 기본은 숨김 */
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        input[type="text"] {
+            padding: 14px;
+            font-size: 1.1rem;
+            border: 2px solid #ddd;
+            border-radius: 12px;
+            width: 160px;
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        input[type="text"]:focus { border-color: var(--accent); box-shadow: 0 0 8px rgba(52, 152, 219, 0.2); }
+
+        button {
+            padding: 14px 24px;
+            font-size: 1rem;
+            font-weight: bold;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .check-btn { background: var(--primary); color: white; }
+        .check-btn:hover { background: #1a252f; }
+        
+        .hint-btn {
+            background: none;
+            color: var(--hint);
+            text-decoration: underline;
+            font-size: 0.9rem;
+            margin-top: 15px;
+        }
+
+        #feedback {
+            height: 25px;
+            margin-top: 15px;
+            font-weight: bold;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: #eee;
+            border-radius: 10px;
+            margin-top: 30px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--success);
+            width: 0%;
+            transition: width 0.4s ease-out;
+        }
+
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>📚 문학 작가 퀴즈</h1>
+        <div class="score-board">진행도: <span id="current-idx">1</span> / 10</div>
+
+        <div id="game-area">
+            <div class="quiz-box">
+                <span class="work-title" id="display-title">《소나기》</span>
+                
+                <div id="hint-area"></div>
+                
+                <div class="input-group">
+                    <input type="text" id="answer-input" placeholder="작가 이름" autocomplete="off">
+                    <button class="check-btn" onclick="checkAnswer()">확인</button>
+                </div>
+
+                <button class="hint-btn" id="hint-trigger" onclick="showHint()">줄거리 힌트 보기</button>
+                <div id="feedback"></div>
+            </div>
+            
+            <div class="progress-bar">
+                <div class="progress-fill" id="progress"></div>
+            </div>
+        </div>
+
+        <div id="result-area" class="hidden">
+            <h2 style="color: var(--success)">🎉 완벽합니다! 🎉</h2>
+            <p>모든 문학 작품의 작가를 맞히셨습니다.</p>
+            <button class="check-btn" style="width: 100%" onclick="location.reload()">다시 하기</button>
+        </div>
+    </div>
+
+    <script>
+        const quizData = [
+            { title: "소나기", author: "황순원", hint: "시골 소년과 서울 소녀의 순수하고도 안타까운 사랑 이야기" },
+            { title: "진달래꽃", author: "김소월", hint: "나 보기가 역겨워 가실 때에는 말없이 고이 보내드리오리다" },
+            { title: "별 헤는 밤", author: "윤동주", hint: "일제 강점기, 밤하늘의 별을 보며 고향과 어머니를 그리워하는 시" },
+            { title: "운수 좋은 날", author: "현진건", hint: "인력거꾼 김 첨지의 가장 운수 좋았던 날 닥친 비극적 결말" },
+            { title: "메밀꽃 필 무렵", author: "이효석", hint: "장돌뱅이 허 생원이 메밀꽃 핀 달밤에 들려주는 옛사랑 이야기" },
+            { title: "동백꽃", author: "김유정", hint: "점순이가 닭싸움을 붙이며 주인공에게 애정을 표현하는 해학적 소설" },
+            { title: "향수", author: "정지용", hint: "차마 꿈엔들 잊힐리야, 고향의 정경을 감각적으로 묘사한 시" },
+            { title: "수난이대", author: "하근찬", hint: "일제강점기에 팔을 잃은 아버지와 6·25 전쟁으로 다리를 잃은 아들의 이야기" },
+            { title: "엄마 걱정", author: "기형도", hint: "시장에 간 엄마를 기다리던 어린 날의 외롭고 슬펐던 기억" },
+            { title: "고래를 위하여", author: "정호승", hint: "푸른 바다의 고래를 꿈꾸며 희망을 잃지 말라는 메시지의 시" }
+        ].sort(() => Math.random() - 0.5);
+
+        let currentIndex = 0;
+
+        const titleEl = document.getElementById('display-title');
+        const hintArea = document.getElementById('hint-area');
+        const hintTrigger = document.getElementById('hint-trigger');
+        const inputEl = document.getElementById('answer-input');
+        const feedbackEl = document.getElementById('feedback');
+        const currentIdxEl = document.getElementById('current-idx');
+        const progressEl = document.getElementById('progress');
+        const gameArea = document.getElementById('game-area');
+        const resultArea = document.getElementById('result-area');
+
+        function updateQuiz() {
+            if (currentIndex < quizData.length) {
+                titleEl.innerText = `《${quizData[currentIndex].title}》`;
+                currentIdxEl.innerText = currentIndex + 1;
+                
+                // 힌트 초기화
+                hintArea.style.display = 'none';
+                hintArea.innerText = `힌트: ${quizData[currentIndex].hint}`;
+                hintTrigger.style.display = 'inline-block';
+                
+                inputEl.value = '';
+                inputEl.focus();
+                progressEl.style.width = `${(currentIndex / quizData.length) * 100}%`;
+            } else {
+                showResult();
+            }
+        }
+
+        function showHint() {
+            hintArea.style.display = 'block';
+            hintTrigger.style.display = 'none';
+        }
+
+        function checkAnswer() {
+            const userAnswer = inputEl.value.trim().replace(/\s/g, ""); // 공백 제거 후 비교
+            const correctAnswer = quizData[currentIndex].author;
+
+            if (userAnswer === correctAnswer) {
+                feedbackEl.innerText = "정답입니다! ✨";
+                feedbackEl.style.color = "var(--success)";
+                
+                setTimeout(() => {
+                    feedbackEl.innerText = "";
+                    currentIndex++;
+                    updateQuiz();
+                }, 800);
+            } else {
+                feedbackEl.innerText = "다시 한번 생각해 보세요! 🤔";
+                feedbackEl.style.color = "var(--error)";
+                inputEl.select();
+            }
+        }
+
+        function showResult() {
+            progressEl.style.width = `100%`;
+            gameArea.classList.add('hidden');
+            resultArea.classList.remove('hidden');
+        }
+
+        inputEl.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') checkAnswer();
+        });
+
+        updateQuiz();
+    </script>
+</body>
+</html>

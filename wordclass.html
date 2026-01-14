@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>품사 마스터: 방탈출 매칭 게임</title>
+    <style>
+        :root {
+            --bg: #2c3e50;
+            --card-bg: #ecf0f1;
+            --accent: #e67e22;
+            --success: #27ae60;
+        }
+
+        body {
+            font-family: 'Pretendard', sans-serif;
+            background-color: var(--bg);
+            color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            margin: 0;
+        }
+
+        .game-header { text-align: center; margin-bottom: 20px; }
+        .game-header h1 { color: var(--accent); margin-bottom: 5px; }
+
+        /* 단어 대기소 (위) */
+        .word-pool {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 800px;
+            min-height: 100px;
+            margin-bottom: 30px;
+            border: 2px dashed #7f8c8d;
+        }
+
+        .word-item {
+            background: var(--card-bg);
+            color: #333;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: grab;
+            box-shadow: 0 4px #bdc3c7;
+            transition: 0.2s;
+        }
+        .word-item:active { cursor: grabbing; transform: translateY(2px); box-shadow: none; }
+
+        /* 품사 바구니 (아래) */
+        .category-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            width: 95%;
+            max-width: 900px;
+        }
+
+        .category-box {
+            background: #34495e;
+            border: 3px solid #7f8c8d;
+            border-radius: 12px;
+            padding: 15px;
+            min-height: 120px;
+            text-align: center;
+            transition: 0.3s;
+        }
+        .category-box.hover { background: #4e6a85; border-color: var(--accent); }
+        .category-box h3 { margin-top: 0; color: #bdc3c7; font-size: 1rem; }
+        
+        .matched-word {
+            background: var(--success);
+            color: white;
+            margin: 5px;
+            padding: 5px;
+            border-radius: 4px;
+            font-size: 0.9rem;
+            animation: pop 0.3s ease;
+        }
+
+        @keyframes pop {
+            0% { transform: scale(0.8); }
+            100% { transform: scale(1); }
+        }
+
+        /* 탈출 메시지 */
+        #escape-modal {
+            position: fixed;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            color: #333;
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 0 50px rgba(0,0,0,0.5);
+            display: none;
+            z-index: 100;
+        }
+        
+        .status { margin-top: 20px; font-size: 1.2rem; font-weight: bold; color: var(--accent); }
+    </style>
+</head>
+<body>
+
+    <div class="game-header">
+        <h1>🔓 품사 매칭 방탈출</h1>
+        <p>10개의 단어를 올바른 품사 분류함에 드래그하세요!</p>
+    </div>
+
+    <div class="word-pool" id="word-pool">
+        </div>
+
+    <div class="category-container" id="categories">
+        </div>
+
+    <div class="status" id="counter">맞춘 개수: 0 / 10</div>
+
+    <div id="escape-modal">
+        <h1 style="font-size: 4rem;">🎉</h1>
+        <h2>방 탈출 성공!</h2>
+        <p>모든 품사를 완벽하게 분류하셨습니다.</p>
+        <button onclick="location.reload()" style="padding: 10px 20px; cursor: pointer;">다시 도전</button>
+    </div>
+
+    <script>
+        // 9품사 중 주요 품사 데이터 (각 품사별 5개 이상 확보)
+        const wordData = [
+            { word: "하늘", type: "명사" }, { word: "나무", type: "명사" }, { word: "우정", type: "명사" }, { word: "학교", type: "명사" }, { word: "사과", type: "명사" },
+            { word: "달리다", type: "동사" }, { word: "먹다", type: "동사" }, { word: "자다", type: "동사" }, { word: "공부하다", type: "동사" }, { word: "웃다", type: "동사" },
+            { word: "예쁘다", type: "형용사" }, { word: "빠르다", type: "형용사" }, { word: "푸르다", type: "형용사" }, { word: "높다", type: "형용사" }, { word: "착하다", type: "형용사" },
+            { word: "매우", type: "부사" }, { word: "빨리", type: "부사" }, { word: "무척", type: "부사" }, { word: "졸졸", type: "부사" }, { word: "가장", type: "부사" }
+        ];
+
+        // 10개 랜덤 추출
+        const selectedWords = [...wordData].sort(() => Math.random() - 0.5).slice(0, 10);
+        const types = ["명사", "동사", "형용사", "부사"];
+        let correctCount = 0;
+
+        const wordPool = document.getElementById('word-pool');
+        const categoryContainer = document.getElementById('categories');
+        const counter = document.getElementById('counter');
+        const modal = document.getElementById('escape-modal');
+
+        // 초기화
+        function init() {
+            // 단어 배치
+            selectedWords.forEach((item, index) => {
+                const el = document.createElement('div');
+                el.className = 'word-item';
+                el.innerText = item.word;
+                el.draggable = true;
+                el.id = `word-${index}`;
+                el.dataset.type = item.type;
+                
+                el.addEventListener('dragstart', e => {
+                    e.dataTransfer.setData('text', e.target.id);
+                });
+                wordPool.appendChild(el);
+            });
+
+            // 카테고리 박스 배치
+            types.forEach(type => {
+                const box = document.createElement('div');
+                box.className = 'category-box';
+                box.dataset.type = type;
+                box.innerHTML = `<h3>${type}</h3>`;
+
+                box.addEventListener('dragover', e => e.preventDefault());
+                box.addEventListener('dragenter', e => box.classList.add('hover'));
+                box.addEventListener('dragleave', e => box.classList.remove('hover'));
+                
+                box.addEventListener('drop', e => {
+                    e.preventDefault();
+                    box.classList.remove('hover');
+                    const wordId = e.dataTransfer.getData('text');
+                    const wordEl = document.getElementById(wordId);
+                    
+                    if (wordEl.dataset.type === box.dataset.type) {
+                        // 정답 처리
+                        const matched = document.createElement('div');
+                        matched.className = 'matched-word';
+                        matched.innerText = wordEl.innerText;
+                        box.appendChild(matched);
+                        wordEl.remove();
+                        
+                        correctCount++;
+                        updateProgress();
+                    } else {
+                        // 오답 피드백
+                        alert("앗! 품사가 맞지 않아요. 다시 생각해보세요.");
+                    }
+                });
+                categoryContainer.appendChild(box);
+            });
+        }
+
+        function updateProgress() {
+            counter.innerText = `맞춘 개수: ${correctCount} / 10`;
+            if (correctCount === 10) {
+                modal.style.display = 'block';
+            }
+        }
+
+        init();
+    </script>
+</body>
+</html>

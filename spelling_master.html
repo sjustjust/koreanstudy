@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>맞춤법 끝판왕 OX 퀴즈</title>
+    <style>
+        :root {
+            --primary: #4834d4;
+            --o-color: #eb4d4b;
+            --x-color: #686de0;
+            --success: #6ab04c;
+        }
+
+        body {
+            font-family: 'Pretendard', sans-serif;
+            background-color: #f0f2f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        .quiz-card {
+            background: white;
+            width: 90%;
+            max-width: 500px;
+            padding: 40px;
+            border-radius: 25px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        .progress-text { color: #95a5a6; font-weight: bold; margin-bottom: 10px; }
+        
+        .question-area {
+            min-height: 150px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            margin-bottom: 30px;
+        }
+
+        .sentence {
+            font-size: 1.4rem;
+            font-weight: bold;
+            line-height: 1.6;
+            color: #2c3e50;
+        }
+
+        .target-word {
+            color: var(--primary);
+            text-decoration: underline;
+            font-size: 1.6rem;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+        }
+
+        .ox-btn {
+            width: 100px;
+            height: 100px;
+            border: none;
+            border-radius: 20px;
+            font-size: 3rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s, background 0.2s;
+            color: white;
+        }
+
+        .btn-o { background-color: var(--o-color); }
+        .btn-x { background-color: var(--x-color); }
+        .ox-btn:hover { transform: scale(1.1); }
+        .ox-btn:active { transform: scale(0.95); }
+
+        #explanation {
+            margin-top: 25px;
+            padding: 15px;
+            border-radius: 10px;
+            display: none;
+            font-size: 1rem;
+            line-height: 1.5;
+        }
+
+        .correct-bg { background-color: #e1f5fe; color: #0288d1; }
+        .wrong-bg { background-color: #ffebee; color: #c62828; }
+
+        .next-btn {
+            margin-top: 20px;
+            padding: 12px 30px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            display: none;
+            cursor: pointer;
+            width: 100%;
+            font-size: 1.1rem;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="quiz-card" id="quiz-container">
+        <div class="progress-text">문제 <span id="current-idx">1</span> / 10</div>
+        
+        <div class="question-area">
+            <p class="sentence" id="question-text">
+                "내일 시간 <span class="target-word">돼?</span>"
+            </p>
+            <p style="color: #7f8c8d;">이 문장의 맞춤법은 올바를까요?</p>
+        </div>
+
+        <div class="btn-group" id="btn-group">
+            <button class="ox-btn btn-o" onclick="checkAnswer(true)">O</button>
+            <button class="ox-btn btn-x" onclick="checkAnswer(false)">X</button>
+        </div>
+
+        <div id="explanation"></div>
+        <button class="next-btn" id="next-btn" onclick="nextQuestion()">다음 문제로</button>
+    </div>
+
+    <script>
+        const quizData = [
+            { s: '"내일 시간 <span class="target-word">돼?</span>"', a: true, e: '<b>돼</b>는 "되어"의 준말입니다. "되어?"가 성립하므로 "돼?"가 맞습니다.' },
+            { s: '"보고서 <span class="target-word">결재</span> 바랍니다."', a: true, e: '공적인 서류 허가는 <b>결재</b>, 대금 지불은 <b>결제</b>입니다.' },
+            { s: '"어이가 <span class="target-word">어의</span>가 없네."', a: false, e: '맷돌의 손잡이를 뜻하는 말은 <b>어이</b>입니다. 어의는 임금의 옷이나 의사를 뜻합니다.' },
+            { s: '"기분이 <span class="target-word">안 사나요?</span>"', a: false, e: '부정의 의미는 <b>안</b>(아니), 진행이나 정도는 <b>않</b>(아니하다)을 씁니다. "안 사나요"는 물건을 안 산다는 뜻이 됩니다.' },
+            { s: '"빨리 <span class="target-word">낫길</span> 바래."', a: true, e: '병이 고쳐지는 것은 <b>낫다</b>이므로 "낫길"이 맞습니다.' },
+            { s: '"그거 아는 <span class="target-word">체</span> 하지 마."', a: true, e: '알고 있는 척하는 것은 <b>체</b> 또는 <b>척</b>이 맞습니다. "채"는 상태를 유지함을 뜻합니다.' },
+            { s: '"공부를 <span class="target-word">할게.</span>"', a: true, e: '의지를 나타내는 어미는 <b>-ㄹ게</b>입니다. "-ㄹ께"는 틀린 표기입니다.' },
+            { s: '"웬일인지 <span class="target-word">웬일</span>이야?"', a: true, e: '어찌 된 일인지의 뜻은 <b>웬</b>입니다. "왠"은 "왠지(왜인지)"에만 씁니다.' },
+            { s: '"며칠 동안 <span class="target-word">몇일</span> 동안"', a: false, e: '항상 <b>며칠</b>로 적습니다. "몇 일"이라는 표기는 우리말에 없습니다.' },
+            { s: '"희망을 <span class="target-word">바래.</span>"', a: false, e: '바람을 뜻하는 동사의 기본형은 "바라다"이므로 <b>바라</b>가 맞습니다.' }
+        ].sort(() => Math.random() - 0.5);
+
+        let currentIndex = 0;
+        let score = 0;
+
+        const qText = document.getElementById('question-text');
+        const exp = document.getElementById('explanation');
+        const nextBtn = document.getElementById('next-btn');
+        const btnGroup = document.getElementById('btn-group');
+        const currentIdxText = document.getElementById('current-idx');
+
+        function checkAnswer(userChoice) {
+            const correct = quizData[currentIndex].a;
+            btnGroup.style.display = 'none';
+            exp.style.display = 'block';
+            nextBtn.style.display = 'block';
+
+            if (userChoice === correct) {
+                exp.className = 'correct-bg';
+                exp.innerHTML = "<b>정답입니다! ✨</b><br>" + quizData[currentIndex].e;
+                score++;
+            } else {
+                exp.className = 'wrong-bg';
+                exp.innerHTML = "<b>아쉬워요! 😥</b><br>" + quizData[currentIndex].e;
+            }
+        }
+
+        function nextQuestion() {
+            currentIndex++;
+            if (currentIndex < quizData.length) {
+                qText.innerHTML = quizData[currentIndex].s;
+                exp.style.display = 'none';
+                nextBtn.style.display = 'none';
+                btnGroup.style.display = 'flex';
+                currentIdxText.innerText = currentIndex + 1;
+            } else {
+                showFinalResult();
+            }
+        }
+
+        function showFinalResult() {
+            document.getElementById('quiz-container').innerHTML = `
+                <h2>퀴즈 종료!</h2>
+                <p style="font-size: 1.5rem;">최종 점수: <b>${score * 10}점</b></p>
+                <p>${score >= 8 ? "와우! 우리말 박사님이시네요! 🎉" : "조금 더 연습해볼까요? 💪"}</p>
+                <button class="next-btn" style="display:block" onclick="location.reload()">다시 하기</button>
+            `;
+        }
+    </script>
+</body>
+</html>

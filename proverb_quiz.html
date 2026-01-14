@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>중등 필수 속담 퀴즈</title>
+    <style>
+        :root {
+            --primary: #6c5ce7;
+            --secondary: #a29bfe;
+            --success: #00b894;
+            --error: #d63031;
+            --text: #2d3436;
+        }
+
+        body {
+            font-family: 'Pretendard', 'Malgun Gothic', sans-serif;
+            background-color: #f9f9fb;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            color: var(--text);
+        }
+
+        .quiz-container {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            max-width: 600px;
+            width: 90%;
+            text-align: center;
+        }
+
+        h1 { color: var(--primary); margin-bottom: 30px; }
+
+        .info-panel {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            font-weight: bold;
+            color: #636e72;
+        }
+
+        .question-box {
+            background: #f1f2f6;
+            padding: 30px 20px;
+            border-radius: 15px;
+            margin-bottom: 25px;
+        }
+
+        .proverb-display {
+            font-size: 1.8rem;
+            font-weight: 800;
+            letter-spacing: 2px;
+            margin-bottom: 15px;
+            color: var(--primary);
+        }
+
+        .meaning-hint {
+            font-size: 1rem;
+            color: #636e72;
+            line-height: 1.5;
+            border-top: 1px solid #dfe4ea;
+            padding-top: 15px;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 15px;
+            font-size: 1.1rem;
+            border: 2px solid #dfe4ea;
+            border-radius: 10px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus { border-color: var(--primary); }
+
+        button {
+            padding: 15px 25px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        button:hover { background: #5849c4; }
+
+        #feedback {
+            height: 25px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #dfe4ea;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--success);
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        .result-screen { display: none; }
+        .result-screen h2 { color: var(--success); font-size: 2rem; }
+    </style>
+</head>
+<body>
+
+    <div class="quiz-container" id="quiz-screen">
+        <h1>💡 속담 퀴즈</h1>
+        
+        <div class="info-panel">
+            <span>문제 <span id="current-num">1</span> / 10</span>
+            <span id="score-display">점수: 0</span>
+        </div>
+
+        <div class="question-box">
+            <div class="proverb-display" id="question-text">___도 마주 들면 낫다</div>
+            <div class="meaning-hint" id="meaning-text">아무리 쉬운 일이라도 혼자 하는 것보다 힘을 합치는 것이 훨씬 쉽다.</div>
+        </div>
+
+        <div id="feedback"></div>
+
+        <div class="input-group">
+            <input type="text" id="answer-input" placeholder="빈칸에 들어갈 말은?" autocomplete="off">
+            <button onclick="handleCheck()">확인</button>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progress"></div>
+        </div>
+    </div>
+
+    <div class="quiz-container result-screen" id="result-screen">
+        <h2>🎉 퀴즈 종료! 🎉</h2>
+        <p style="font-size: 1.2rem; margin: 20px 0;">당신의 최종 점수는 <strong id="final-score">0</strong>점입니다.</p>
+        <button onclick="location.reload()">다시 도전하기</button>
+    </div>
+
+    <script>
+        const quizData = [
+            { q: "백지장", a: "백지장", m: "아무리 쉬운 일이라도 혼자 하는 것보다 힘을 합치는 것이 훨씬 쉽다." },
+            { q: "등잔 밑", a: "등잔 밑", m: "가까운 곳에서 일어난 일을 오히려 잘 모를 때 쓰는 말." },
+            { q: "가는 말이 고와야", a: "오는 말이 곱다", m: "남에게 말을 좋게 해야 남도 나에게 좋은 말을 한다는 뜻." },
+            { q: "소 잃고", a: "외양간 고친다", m: "이미 일을 그르친 뒤에 뉘우쳐 보아야 아무 소용이 없음을 비유함." },
+            { q: "천 리 길도", a: "한 걸음부터", m: "무슨 일이든 시작이 중요하며, 첫걸음을 떼는 것이 중요하다는 뜻." },
+            { q: "아는 길이", a: "물어 가라", m: "아무리 잘 아는 일이라도 확인하고 주의해서 하라는 의미." },
+            { q: "호랑이도 제 말 하면", a: "온다", m: "그 자리에 없는 사람의 이야기를 하는데 마침 그 사람이 나타날 때." },
+            { q: "서당 개 삼 년이면", a: "풍월을 읊는다", m: "어떤 분야에 오래 있으면 자연스럽게 지식과 경험이 생김을 뜻함." },
+            { q: "세 살 버릇", a: "여든까지 간다", m: "어릴 때 몸에 밴 나쁜 버릇은 늙어서도 고치기 힘들다는 뜻." },
+            { q: "낮말은 새가 듣고", a: "밤말은 쥐가 듣는다", m: "아무도 안 듣는 것 같아도 말은 항상 조심해야 한다는 뜻." }
+        ].sort(() => Math.random() - 0.5); // 랜덤 섞기
+
+        let currentIndex = 0;
+        let score = 0;
+
+        const questionText = document.getElementById('question-text');
+        const meaningText = document.getElementById('meaning-text');
+        const answerInput = document.getElementById('answer-input');
+        const feedback = document.getElementById('feedback');
+        const currentNum = document.getElementById('current-num');
+        const scoreDisplay = document.getElementById('score-display');
+        const progress = document.getElementById('progress');
+
+        function loadQuiz() {
+            const currentQuiz = quizData[currentIndex];
+            // 퀴즈 텍스트 구성 (문제 데이터 형식에 따라 유연하게 변경 가능)
+            if (currentQuiz.q.includes("___")) {
+                questionText.innerText = currentQuiz.q;
+            } else {
+                questionText.innerText = `${currentQuiz.q} (으)로 시작하는 속담은?`;
+            }
+            meaningText.innerText = currentQuiz.m;
+            currentNum.innerText = currentIndex + 1;
+            answerInput.value = '';
+            answerInput.focus();
+            progress.style.width = `${(currentIndex / quizData.length) * 100}%`;
+        }
+
+        function handleCheck() {
+            const userAnswer = answerInput.value.trim().replace(/\s/g, "");
+            const correctAnswer = quizData[currentIndex].a.replace(/\s/g, "");
+
+            if (userAnswer === correctAnswer) {
+                feedback.innerText = "정답입니다! 👍";
+                feedback.style.color = "var(--success)";
+                score += 10;
+                scoreDisplay.innerText = `점수: ${score}`;
+            } else {
+                feedback.innerText = `오답입니다. (정답: ${quizData[currentIndex].a})`;
+                feedback.style.color = "var(--error)";
+            }
+
+            setTimeout(() => {
+                feedback.innerText = "";
+                currentIndex++;
+                if (currentIndex < quizData.length) {
+                    loadQuiz();
+                } else {
+                    showResult();
+                }
+            }, 1500);
+        }
+
+        function showResult() {
+            document.getElementById('quiz-screen').style.display = 'none';
+            document.getElementById('result-screen').style.display = 'block';
+            document.getElementById('final-score').innerText = score;
+        }
+
+        answerInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') handleCheck();
+        });
+
+        loadQuiz();
+    </script>
+</body>
+</html>
